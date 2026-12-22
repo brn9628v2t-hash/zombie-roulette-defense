@@ -1,0 +1,6 @@
+/results.json
+/REPORT.md
+/combos.json
+/*.png
+node_modules/
+.DS_Store

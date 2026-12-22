@@ -1,0 +1,52 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})
+ try{
+ const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+ const errors=[],requests=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('request',r=>{if(!r.url().startsWith('data:'))requests.push(r.url())})
+ const base=process.argv[2]||'http://127.0.0.1:3000/zombie_defense.html'
+ await p.goto(base)
+ const ev=src=>p.evaluate(src),tap=sel=>p.tap(sel,{timeout:4500}),act=id=>tap('[data-action="'+id+'"]'),slot=i=>tap('[data-slot="'+i+'"]')
+ for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[1366,850]]){
+  await p.setViewportSize({width,height});await p.waitForTimeout(150)
+  const v=await ev('[field.clientHeight,document.querySelector("main").scrollHeight-document.querySelector("main").clientHeight,$("roll").getBoundingClientRect().bottom]')
+  console.log(width,height,v)
+  assert.ok(v[0]>150&&v[1]<2&&v[2]<=height)
+  if(width===1366)await p.screenshot({path:'desktop.png'})
+ }
+ await p.setViewportSize({width:390,height:844})
+ await tap('#roll')
+ assert.equal(await ev('s.slots.filter(Boolean).length'),0)
+ await p.reload()
+ await act('close')
+ assert.deepEqual(await ev('[s.slots.filter(Boolean).length,s.gold]'),[1,200])
+ for(let i=0;i<2;i++){await tap('#roll');await p.waitForFunction('!rolling')}
+ assert.deepEqual(await ev('[s.slots.filter(Boolean).length,s.gold]'),[3,0])
+ await slot(1);await act('move');await slot(10)
+ assert.equal(await ev('!!s.slots[10]&&!s.slots[1]'),true)
+ await slot(10);await act('move');await slot(1)
+ await tap('#stash');await tap('#start');await tap('#speed');await tap('#speed')
+ await p.waitForFunction('s.kills>0');await tap('#pause')
+ const time=await ev('s.time');await p.waitForTimeout(400);assert.equal(await ev('s.time'),time)
+ await p.reload();assert.equal(await ev('s.time'),time);await act('close')
+ await p.waitForFunction('s.phase==="rest"');await tap('#start');assert.equal(await ev('s.wave'),2)
+ // Deterministic fixtures for UI paths that depend on the random draws.
+ await ev('s.gold=300;s.slots[2]=weapon(0,7,2);s.slots[1]=weapon(0,0,1);s.slots[10]=weapon(0,4,3);refresh()')
+ await slot(9);await act('unlock');assert.ok(await ev('s.open.includes(9)'))
+ await slot(2);await p.screenshot({path:'detail.png'});await act('merge')
+ await slot(10);await slot(1);await p.screenshot({path:'merge.png'});await act('fuse')
+ assert.deepEqual(await ev('[s.slots[2].lv,s.slots[2].rank,s.slots[10],s.slots[1]]'),[[1,0,0],2,null,null])
+ await slot(2);await act('sale');await act('sell');assert.equal(await ev('s.slots[2]'),null)
+ await tap('#roll');await p.waitForFunction('!rolling')
+ await ev('s.phase="battle";s.z=[];s.remaining=0;s.hp=1;spawn(s,7,60,395)')
+ await p.waitForFunction('modal==="end"');assert.equal(await ev('s.phase'),'lost');await act('restart')
+ await ev('s.phase="battle";s.wave=30;s.remaining=0;spawn(s,7,40,80).hp=0')
+ await p.waitForFunction('modal==="end"');assert.equal(await ev('s.phase'),'won');await act('restart')
+ await tap('#pause');await act('new');await act('restart')
+ assert.deepEqual(await ev('[s.gold,s.hp,s.rolls,s.phase]'),[300,100,0,'ready'])
+ assert.deepEqual(errors,[]);assert.ok(requests.every(u=>u===base))
+ console.log('touch UI, save, waves, merge, sale, victory/defeat, restart, no external requests OK')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
