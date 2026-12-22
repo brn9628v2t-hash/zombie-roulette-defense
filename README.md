@@ -1,6 +1,8 @@
 # 룰렛 조합형 좀비 디펜스
 
-게임 이름은 미정입니다. 한국어로 실행되는 세로형 1인 디펜스 게임입니다.
+**[게임 바로 실행하기](https://brn9628v2t-hash.github.io/zombie-roulette-defense/)** · [오프라인용 HTML](https://github.com/brn9628v2t-hash/zombie-roulette-defense/raw/refs/heads/main/site/zombie_defense.html)
+
+원소, 무기, 특성을 조합해 30웨이브를 방어하는 한국어 세로형 1인 게임입니다.
 
 ## 실행
 
@@ -38,3 +40,7 @@ node tests/browser.js http://127.0.0.1:3000/site/zombie_defense.html
 ```
 
 게임 규칙은 GAME_DESIGN.md, 결과와 한계는 BALANCE.md, 그래픽 교체 지침은 ASSET_GUIDE.md에서 확인하세요.
+
+## GitHub Pages 배포
+
+개발용 브랜치는 `main`이고 공개 사이트는 `gh-pages` 브랜치 루트에서 배포합니다. 사이트는 `index.html`에서 `site/zombie_defense.html`로 이동합니다. 게임을 수정하면 테스트를 마친 뒤 `gh-pages`에도 해당 HTML을 반영하세요.
